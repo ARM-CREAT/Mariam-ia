@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mariam IA</title>
+<meta name="description" content="Mariam IA — assistante IA polyvalente : code, analyse de données, recherche web, rédaction, création visuelle.">
+<meta name="theme-color" content="#0f0d1a">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mariam IA">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<style>
+:root{
+  --bg:#0f0d1a; --bg2:#161327; --panel:#1c1832; --panel2:#241f3f; --line:#2f2950;
+  --text:#ece9f7; --muted:#a39dbf; --faint:#6f6890;
+  --accent:#e8b14a; --accent2:#c98b1e; --violet:#8b7cf6; --ok:#4ade80; --err:#f87171;
+  --radius:14px; --sidebar:280px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+a{color:var(--accent)}
+.app{display:flex;height:100dvh}
+
+/* ---------- Barre latérale ---------- */
+.sidebar{width:var(--sidebar);background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0;transition:transform .25s}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 16px 12px}
+.brand-logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--violet));display:grid;place-items:center;font-weight:800;color:#1a1430;font-size:18px}
+.brand-name{font-weight:700;font-size:17px;letter-spacing:.2px}
+.brand-name span{color:var(--accent)}
+.new-chat{margin:6px 12px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;gap:8px;font-weight:600;transition:.15s}
+.new-chat:hover{background:var(--panel);border-color:var(--accent)}
+.conv-list{flex:1;overflow-y:auto;padding:4px 8px}
+.conv-item{display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:8px;color:var(--muted);font-size:14px;cursor:pointer}
+.conv-item:hover{background:var(--panel)}
+.conv-item.active{background:var(--panel2);color:var(--text)}
+.conv-item .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-item .del{opacity:0;padding:2px 6px;border-radius:6px;color:var(--faint)}
+.conv-item:hover .del{opacity:1}
+.conv-item .del:hover{color:var(--err);background:var(--bg)}
+.side-foot{border-top:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.side-btn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:var(--muted);font-size:14px;text-align:left}
+.side-btn:hover{background:var(--panel);color:var(--text)}
+
+/* ---------- Zone principale ---------- */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(15,13,26,.85);backdrop-filter:blur(8px)}
+.menu-btn{display:none;padding:6px 8px;border-radius:8px}
+.menu-btn:hover{background:var(--panel)}
+.topbar .title{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:14px}
+.mode{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.mode button{padding:5px 11px;border-radius:7px;font-size:13px;color:var(--muted)}
+.mode button.on{background:var(--panel2);color:var(--accent);font-weight:600}
+.badge{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+
+.messages{flex:1;overflow-y:auto;scroll-behavior:smooth}
+.thread{max-width:820px;margin:0 auto;padding:24px 18px 40px}
+
+.welcome{max-width:760px;margin:6vh auto 0;padding:0 18px;text-align:center}
+.welcome .big-logo{width:64px;height:64px;border-radius:18px;margin:0 auto 16px;background:linear-gradient(135deg,var(--accent),var(--violet));display:grid;place-items:center;font-size:32px;font-weight:800;color:#1a1430;box-shadow:0 10px 40px rgba(232,177,74,.25)}
+.welcome h1{font-size:30px;font-weight:700;margin-bottom:6px}
+.welcome h1 span{color:var(--accent)}
+.welcome p{color:var(--muted);margin-bottom:28px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;text-align:left}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;transition:.15s;cursor:pointer}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card b{display:block;font-size:14px;margin-bottom:3px}
+.card small{color:var(--muted);font-size:13px;line-height:1.4;display:block}
+
+.msg{display:flex;gap:12px;margin-bottom:22px}
+.avatar{width:30px;height:30px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;font-size:13px;font-weight:700}
+.msg.user .avatar{background:var(--panel2);color:var(--muted)}
+.msg.assistant .avatar{background:linear-gradient(135deg,var(--accent),var(--violet));color:#1a1430}
+.bubble{flex:1;min-width:0}
+.msg.user .bubble .content{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;white-space:pre-wrap;word-wrap:break-word;display:inline-block;max-width:100%}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.file-chip{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 8px;color:var(--muted)}
+.file-thumb{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+
+/* Markdown */
+.md{word-wrap:break-word}
+.md>*:first-child{margin-top:0}
+.md p,.md ul,.md ol,.md table,.md blockquote{margin:0 0 12px}
+.md h1,.md h2,.md h3,.md h4{margin:18px 0 8px;line-height:1.3}
+.md h1{font-size:22px}.md h2{font-size:19px}.md h3{font-size:16.5px}
+.md ul,.md ol{padding-left:22px}
+.md li{margin:3px 0}
+.md code{font-family:var(--mono);font-size:13px;background:var(--panel2);padding:1px 5px;border-radius:5px}
+.md pre{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0d1117}
+.md pre code{display:block;padding:14px;overflow-x:auto;background:none;font-size:13px;line-height:1.55}
+.md table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}
+.md th,.md td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.md th{background:var(--panel)}
+.md blockquote{border-left:3px solid var(--accent);padding-left:12px;color:var(--muted)}
+.md img{max-width:100%;border-radius:10px}
+.md hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+.code-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#161b22;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.code-bar .lang{flex:1;font-family:var(--mono)}
+.code-bar button{padding:3px 8px;border-radius:6px;border:1px solid var(--line);font-size:12px}
+.code-bar button:hover{border-color:var(--accent);color:var(--accent)}
+.code-bar button.preview{background:rgba(232,177,74,.12);color:var(--accent);border-color:rgba(232,177,74,.4)}
+
+/* Activité des outils */
+.tools{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.tool{font-size:13px;color:var(--muted);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.tool summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.tool summary::-webkit-details-marker{display:none}
+.tool pre{margin-top:8px;font-family:var(--mono);font-size:12px;white-space:pre-wrap;max-height:300px;overflow:auto;background:#0d1117;padding:8px;border-radius:8px;color:#c9d1d9}
+.spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot-ok{width:8px;height:8px;border-radius:50%;background:var(--ok);flex-shrink:0}
+.sources{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.source{font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:3px 10px;text-decoration:none;color:var(--muted);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.source:hover{color:var(--accent);border-color:var(--accent)}
+.gen-images{display:flex;flex-direction:column;gap:10px;margin:6px 0 10px}
+.gen-img{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;max-width:min(640px,100%);width:fit-content}
+.gen-img img{display:block;max-width:100%;border-radius:8px}
+.gen-img button{margin-top:6px;font-size:12px;color:#333;border:1px solid #ccc;border-radius:6px;padding:3px 8px}
+.extra>.gen-img{margin:6px 0 10px}
+.info{font-size:13px;color:var(--accent);margin-top:6px}
+.error{color:var(--err);background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.3);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:6px}
+.actions{display:flex;gap:4px;margin-top:6px;opacity:.6}
+.msg:hover .actions{opacity:1}
+.actions button{font-size:12px;padding:4px 8px;border-radius:6px;color:var(--muted)}
+.actions button:hover{background:var(--panel);color:var(--text)}
+.typing{display:inline-flex;gap:4px;padding:6px 0}
+.typing i{width:7px;height:7px;background:var(--accent);border-radius:50%;animation:bounce 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+
+/* ---------- Zone de saisie ---------- */
+.composer-wrap{padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.composer{max-width:820px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px;transition:border-color .15s}
+.composer:focus-within{border-color:var(--accent)}
+.composer.drag{border-color:var(--violet);background:var(--panel2)}
+.pending{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 6px}
+.pending:empty{display:none}
+.pend{position:relative;display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:4px 26px 4px 6px;font-size:12px;color:var(--muted)}
+.pend img{width:36px;height:36px;object-fit:cover;border-radius:6px}
+.pend button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--panel2);font-size:11px;line-height:18px}
+.row{display:flex;align-items:flex-end;gap:6px}
+textarea{flex:1;background:none;border:none;outline:none;color:var(--text);font:inherit;resize:none;max-height:220px;padding:8px 6px;line-height:1.5}
+textarea::placeholder{color:var(--faint)}
+.icon-btn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--muted);flex-shrink:0}
+.icon-btn:hover{background:var(--panel2);color:var(--text)}
+.icon-btn.rec{color:var(--err);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{background:rgba(248,113,113,.15)}}
+.send{background:var(--accent);color:#1a1430}
+.send:hover{background:var(--accent2);color:#1a1430}
+.send:disabled{opacity:.35;cursor:default}
+.hint{max-width:820px;margin:6px auto 0;text-align:center;font-size:11.5px;color:var(--faint)}
+
+/* ---------- Fenêtres ---------- */
+.modal{position:fixed;inset:0;background:rgba(5,4,12,.7);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.open{display:flex}
+.modal-box{background:var(--bg2);border:1px solid var(--line);border-radius:16px;width:100%;max-width:440px;padding:20px}
+.modal-box h3{margin-bottom:12px}
+.modal-box label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+.modal-box input[type=password],.modal-box input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--text);font:inherit;outline:none}
+.modal-box input:focus{border-color:var(--accent)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.switch input{width:18px;height:18px;accent-color:var(--accent)}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.btn{padding:8px 16px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14px}
+.btn.primary{background:var(--accent);color:#1a1430;border-color:var(--accent)}
+.preview-box{width:min(1100px,100%);height:min(88vh,900px);max-width:none;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.preview-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.preview-head b{flex:1}
+.preview-box iframe{flex:1;border:none;background:#fff;width:100%}
+
+.overlay{display:none}
+@media (max-width:860px){
+  .sidebar{position:fixed;inset:0 auto 0 0;z-index:40;transform:translateX(-100%)}
+  .sidebar.open{transform:none}
+  .overlay.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:39}
+  .menu-btn{display:block}
+  .badge{display:none}
+  .welcome h1{font-size:24px}
+  .mode button{padding:5px 8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-logo">M</div><div class="brand-name">Mariam <span>IA</span></div></div>
+    <button class="new-chat" id="newChat">＋ Nouvelle conversation</button>
+    <div class="conv-list" id="convList"></div>
+    <div class="side-foot">
+      <button class="side-btn" id="openSettings">⚙️ Réglages</button>
+      <button class="side-btn" id="exportChat">⬇️ Exporter la conversation</button>
+      <button class="side-btn" id="installBtn" hidden>📲 Installer l'application</button>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="title" id="convTitle">Nouvelle conversation</div>
+      <span class="badge" id="modelBadge"></span>
+      <div class="mode" id="modeSel" role="group" aria-label="Niveau du modèle">
+        <button data-mode="auto" class="on" title="Mariam choisit le modèle adapté">Auto</button>
+        <button data-mode="rapide" title="Réponses rapides et économiques">Rapide</button>
+        <button data-mode="standard" title="Code, analyse, rédaction">Standard</button>
+        <button data-mode="expert" title="Raisonnement le plus poussé">Expert</button>
+      </div>
+    </header>
+
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="big-logo">M</div>
+        <h1>Bonjour, je suis <span>Mariam IA</span></h1>
+        <p>Je code, j'analyse vos données, je cherche sur le web, je lis vos images et PDF, et je crée des pages et des visuels.</p>
+        <div class="cards">
+          <div class="card" data-prompt="Crée une page web complète et moderne pour une boutique de téléphones à Bamako : en-tête, produits, contact WhatsApp. Donne un seul fichier HTML."><b>🖥️ Créer une page web</b><small>Un site complet en un fichier, avec aperçu en direct</small></div>
+          <div class="card" data-prompt="Quelles sont les actualités importantes d'aujourd'hui ? Cite tes sources."><b>🌍 Rechercher sur le web</b><small>Actualités, prix, informations récentes avec sources</small></div>
+          <div class="card" data-prompt="Calcule le remboursement mensuel d'un prêt de 25 000 € sur 5 ans à 6 % par an, et montre le tableau d'amortissement de la première année."><b>📊 Calculer et analyser</b><small>Calculs exacts et analyse de fichiers CSV ou Excel</small></div>
+          <div class="card" data-prompt="Écris une fonction JavaScript qui valide un numéro de téléphone malien et explique le code."><b>💻 Écrire du code</b><small>JavaScript, Python, Kotlin, SQL, prêt à l'emploi</small></div>
+          <div class="card" data-prompt="Rédige une lettre officielle pour demander un rendez-vous à la mairie, ton formel."><b>✍️ Rédiger</b><small>Lettres, rapports, publications, contrats</small></div>
+          <div class="card" data-prompt="Dessine en SVG une affiche colorée pour une fête de la diaspora africaine, avec titre, date et lieu fictifs."><b>🎨 Créer un visuel</b><small>Affiches, logos, schémas en SVG</small></div>
+        </div>
+      </div>
+      <div class="thread" id="thread"></div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer" id="composer">
+        <div class="pending" id="pending"></div>
+        <div class="row">
+          <button class="icon-btn" id="attachBtn" title="Joindre image, PDF ou fichier texte" aria-label="Joindre">📎</button>
+          <input type="file" id="fileInput" multiple hidden accept="image/*,application/pdf,.txt,.csv,.md,.json,.js,.ts,.html,.css,.py,.kt,.xml,.sql,.log,.yaml,.yml">
+          <textarea id="input" rows="1" placeholder="Écrivez à Mariam…"></textarea>
+          <button class="icon-btn" id="micBtn" title="Dicter" aria-label="Dicter">🎤</button>
+          <button class="icon-btn send" id="sendBtn" title="Envoyer" aria-label="Envoyer" disabled>➤</button>
+        </div>
+      </div>
+      <div class="hint">Mariam IA peut se tromper. Vérifiez les informations importantes.</div>
+    </div>
+  </main>
+</div>
+
+<!-- Réglages -->
+<div class="modal" id="settingsModal">
+  <div class="modal-box">
+    <h3>Réglages</h3>
+    <label for="accessCode">Code d'accès</label>
+    <input type="password" id="accessCode" placeholder="Fourni par l'administrateur" autocomplete="off">
+    <div style="margin-top:14px">
+      <div class="switch"><span>🌍 Recherche web</span><input type="checkbox" id="optWeb" checked></div>
+      <div class="switch"><span>🐍 Exécution de code</span><input type="checkbox" id="optCode" checked></div>
+      <div class="switch"><span>🔊 Lire les réponses à voix haute</span><input type="checkbox" id="optVoice"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="clearAll" style="margin-right:auto;color:var(--err)">Tout effacer</button>
+      <button class="btn primary" id="saveSettings">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Aperçu HTML / SVG -->
+<div class="modal" id="previewModal">
+  <div class="modal-box preview-box">
+    <div class="preview-head">
+      <b>Aperçu</b>
+      <button class="btn" id="previewDownload">Télécharger</button>
+      <button class="btn" id="previewNewTab">Nouvel onglet</button>
+      <button class="btn" id="previewClose">Fermer</button>
+    </div>
+    <iframe id="previewFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Aperçu"></iframe>
+  </div>
+</div>
+
+<script>
+/* =============================================================
+   Mariam IA — interface
+   ============================================================= */
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+
+const etat = {
+  conversations: LS.get('mariam_convs', []),
+  courante: null,
+  mode: LS.get('mariam_mode', 'auto'),
+  reglages: LS.get('mariam_reglages', { web: true, code: true, voix: false }),
+  code: LS.get('mariam_code', ''),
+  pieces: [],          // pièces jointes en attente
+  enCours: null,       // AbortController de la requête en cours
+};
+
+// Secours si une bibliothèque CDN ne se charge pas (réseau faible)
+const echapTexte = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+if (!window.marked || !window.DOMPurify) {
+  // Sans DOMPurify, on n'insère jamais de HTML venant du modèle : texte échappé uniquement.
+  window.marked = { setOptions() {}, parse: t => '<p>' + echapTexte(t).replace(/\n/g, '<br>') + '</p>' };
+  window.DOMPurify = { sanitize: h => h };
+}
+if (!window.hljs) window.hljs = { highlightElement() {} };
+marked.setOptions({ gfm: true, breaks: true });
+
+/* ---------------- Utilitaires ---------------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const echap = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function rendreMarkdown(txt) {
+  return DOMPurify.sanitize(marked.parse(txt || ''), { ADD_ATTR: ['target'] });
+}
+function versLeBas(force) {
+  const m = $('#messages');
+  if (force || m.scrollHeight - m.scrollTop - m.clientHeight < 160) m.scrollTop = m.scrollHeight;
+}
+
+/* ---------------- Conversations ---------------- */
+function sauvegarder() {
+  // Les images et PDF ne sont gardés qu'en mémoire : on les remplace par un repère pour le stockage local.
+  const allege = etat.conversations.map(c => ({
+    ...c,
+    messages: c.messages.map(m => {
+      if (m.ui?.images?.length) m = { ...m, ui: { ...m.ui, images: [], imagesRetirees: m.ui.images.length } };
+      if (!Array.isArray(m.content)) return m;
+      return { ...m, content: m.content.map(b => b.type === 'text' ? b : { type: 'text', text: `[${b.type === 'image' ? 'image' : 'PDF'} joint précédemment]` }) };
+    }),
+  }));
+  if (!LS.set('mariam_convs', allege.slice(0, 60))) {
+    etat.conversations = etat.conversations.slice(0, 20);
+    LS.set('mariam_convs', allege.slice(0, 20));
+  }
+}
+function nouvelleConversation() {
+  etat.courante = null;
+  $('#thread').innerHTML = '';
+  $('#welcome').style.display = '';
+  $('#convTitle').textContent = 'Nouvelle conversation';
+  $('#modelBadge').textContent = '';
+  afficherListe();
+  fermerMenu();
+  $('#input').focus();
+}
+function conversationActive() {
+  if (!etat.courante) {
+    etat.courante = { id: uid(), titre: 'Nouvelle conversation', messages: [], cree: Date.now() };
+    etat.conversations.unshift(etat.courante);
+  }
+  return etat.courante;
+}
+function ouvrirConversation(id) {
+  const c = etat.conversations.find(x => x.id === id);
+  if (!c) return;
+  etat.courante = c;
+  $('#welcome').style.display = 'none';
+  $('#thread').innerHTML = '';
+  $('#convTitle').textContent = c.titre;
+  c.messages.forEach((m, i) => {
+    if (m.role === 'user') afficherMessageUtilisateur(m);
+    else afficherMessageAssistant(m, i === c.messages.length - 1);
+  });
+  afficherListe();
+  fermerMenu();
+  versLeBas(true);
+}
+function supprimerConversation(id) {
+  if (!confirm('Supprimer cette conversation ?')) return;
+  etat.conversations = etat.conversations.filter(c => c.id !== id);
+  if (etat.courante?.id === id) nouvelleConversation();
+  sauvegarder();
+  afficherListe();
+}
+function afficherListe() {
+  const box = $('#convList');
+  box.innerHTML = '';
+  etat.conversations.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'conv-item' + (etat.courante?.id === c.id ? ' active' : '');
+    el.innerHTML = `<span class="t">${echap(c.titre)}</span><button class="del" title="Supprimer">✕</button>`;
+    el.onclick = e => { if (e.target.closest('.del')) supprimerConversation(c.id); else ouvrirConversation(c.id); };
+    box.appendChild(el);
+  });
+}
+
+/* ---------------- Affichage des messages ---------------- */
+function texteDe(m) {
+  if (typeof m.content === 'string') return m.content;
+  return m.content.filter(b => b.type === 'text' && !b.fichier).map(b => b.text).join('\n');
+}
+function afficherMessageUtilisateur(m) {
+  const el = document.createElement('div');
+  el.className = 'msg user';
+  let fichiers = '';
+  if (Array.isArray(m.content)) {
+    const parts = m.content.map(b => {
+      if (b.type === 'image' && b.source?.data) return `<img class="file-thumb" src="data:${b.source.media_type};base64,${b.source.data}" alt="">`;
+      if (b.type === 'document') return `<span class="file-chip">📄 PDF</span>`;
+      if (b.fichier) return `<span class="file-chip">📎 ${echap(b.fichier)}</span>`;
+      return '';
+    }).join('');
+    if (parts) fichiers = `<div class="files">${parts}</div>`;
+  }
+  el.innerHTML = `<div class="avatar">Vous</div><div class="bubble">${fichiers}<div class="content"></div></div>`;
+  el.querySelector('.content').textContent = texteDe(m) || '(pièce jointe)';
+  $('#thread').appendChild(el);
+}
+function creerBulleAssistant() {
+  const el = document.createElement('div');
+  el.className = 'msg assistant';
+  el.innerHTML = `<div class="avatar">M</div><div class="bubble"><div class="tools"></div><div class="md"><span class="typing"><i></i><i></i><i></i></span></div><div class="extra"></div><div class="actions"></div></div>`;
+  $('#thread').appendChild(el);
+  return el;
+}
+function afficherMessageAssistant(m, dernier) {
+  const el = creerBulleAssistant();
+  remplirAssistant(el, m, dernier);
+}
+function remplirAssistant(el, m, dernier) {
+  el.querySelector('.md').innerHTML = rendreMarkdown(m.content || '');
+  ameliorerCode(el.querySelector('.md'));
+  const extra = el.querySelector('.extra');
+  extra.innerHTML = '';
+  if (m.ui?.images?.length) {
+    const g = document.createElement('div');
+    g.className = 'gen-images';
+    m.ui.images.forEach(im => g.appendChild(creerImageGeneree(im)));
+    extra.appendChild(g);
+  } else if (m.ui?.imagesRetirees) {
+    extra.insertAdjacentHTML('beforeend', `<div class="info">🖼️ ${m.ui.imagesRetirees} graphique(s) généré(s) — non conservé(s) après rechargement.</div>`);
+  }
+  if (m.ui?.sources?.length) {
+    const vus = new Set();
+    const liens = m.ui.sources.filter(s => s.url && !vus.has(s.url) && vus.add(s.url)).slice(0, 10)
+      .map(s => `<a class="source" href="${echap(s.url)}" target="_blank" rel="noopener" title="${echap(s.titre || s.url)}">🔗 ${echap(s.titre || s.url)}</a>`).join('');
+    extra.insertAdjacentHTML('beforeend', `<div class="sources">${liens}</div>`);
+  }
+  if (m.ui?.erreur) extra.insertAdjacentHTML('beforeend', `<div class="error">⚠️ ${echap(m.ui.erreur)}</div>`);
+  if (m.ui?.infos?.length) m.ui.infos.forEach(i => extra.insertAdjacentHTML('beforeend', `<div class="info">ℹ️ ${echap(i)}</div>`));
+  if (m.ui?.outils?.length) {
+    const t = el.querySelector('.tools');
+    t.innerHTML = '';
+    m.ui.outils.forEach(o => t.appendChild(creerOutil(o, false)));
+  }
+  const act = el.querySelector('.actions');
+  act.innerHTML = '';
+  const b = (label, fn) => { const x = document.createElement('button'); x.textContent = label; x.onclick = fn; act.appendChild(x); return x; };
+  b('📋 Copier', e => { navigator.clipboard.writeText(m.content || ''); e.target.textContent = '✓ Copié'; setTimeout(() => e.target.textContent = '📋 Copier', 1500); });
+  b('🔊 Écouter', () => lireAVoixHaute(m.content || ''));
+  if (dernier) b('🔄 Régénérer', regenerer);
+  if (m.ui?.modele) { const s = document.createElement('span'); s.className = 'badge'; s.style.marginLeft = 'auto'; s.textContent = m.ui.modele; act.appendChild(s); }
+}
+
+function creerImageGeneree(im) {
+  const box = document.createElement('figure');
+  box.className = 'gen-img';
+  const img = document.createElement('img');
+  img.src = `data:${im.mime};base64,${im.data}`;
+  img.alt = 'Graphique généré par Mariam';
+  const dl = document.createElement('button');
+  dl.textContent = '⬇ Télécharger';
+  dl.onclick = () => { const a = document.createElement('a'); a.href = img.src; a.download = 'mariam-graphique.' + (im.mime.split('/')[1] || 'png'); a.click(); };
+  box.append(img, dl);
+  return box;
+}
+function libelleOutil(o) {
+  if (o.nom === 'web_search') return o.requete ? `Recherche web : « ${o.requete} »` : 'Recherche sur le web…';
+  if (o.nom === 'web_fetch') return 'Lecture d\'une page web…';
+  if (o.nom === 'code_execution') return o.stdout !== undefined ? 'Code Python exécuté' : 'Exécution de code Python…';
+  if (o.nom === 'bash_code_execution') return o.commande ? 'Exécution de code' : 'Exécution de code…';
+  if (o.nom === 'text_editor_code_execution') return o.fichier ? `Écriture du fichier ${o.fichier}` : 'Préparation du code…';
+  return 'Outil : ' + o.nom;
+}
+function creerOutil(o, actif) {
+  const d = document.createElement('details');
+  d.className = 'tool';
+  const corps = [];
+  if (o.code) corps.push('# ' + (o.fichier || 'code') + '\n' + o.code);
+  if (o.commande) corps.push('$ ' + o.commande);
+  if (o.stdout) corps.push(o.stdout);
+  if (o.stderr) corps.push('⚠ ' + o.stderr);
+  d.innerHTML = `<summary>${actif ? '<span class="spin"></span>' : '<span class="dot-ok"></span>'}<span>${echap(libelleOutil(o))}</span></summary>` +
+    (corps.length ? `<pre>${echap(corps.join('\n\n'))}</pre>` : '');
+  return d;
+}
+
+function ameliorerCode(racine) {
+  racine.querySelectorAll('pre > code').forEach(code => {
+    const pre = code.parentElement;
+    if (pre.querySelector('.code-bar')) return;
+    const lang = (code.className.match(/language-([\w-]+)/) || [])[1] || 'texte';
+    try { hljs.highlightElement(code); } catch {}
+    const bar = document.createElement('div');
+    bar.className = 'code-bar';
+    bar.innerHTML = `<span class="lang">${echap(lang)}</span>`;
+    const source = code.textContent;
+    if (['html', 'svg', 'xml'].includes(lang.toLowerCase()) || /^\s*<(!doctype|html|svg)/i.test(source)) {
+      const p = document.createElement('button');
+      p.className = 'preview'; p.textContent = '▶ Aperçu';
+      p.onclick = () => ouvrirApercu(source, lang);
+      bar.appendChild(p);
+    }
+    const c = document.createElement('button');
+    c.textContent = 'Copier';
+    c.onclick = () => { navigator.clipboard.writeText(source); c.textContent = '✓'; setTimeout(() => c.textContent = 'Copier', 1200); };
+    bar.appendChild(c);
+    const t = document.createElement('button');
+    t.textContent = '⬇';
+    t.title = 'Télécharger';
+    t.onclick = () => telecharger(source, 'mariam-' + Date.now() + '.' + extension(lang));
+    bar.appendChild(t);
+    pre.prepend(bar);
+  });
+}
+function extension(lang) {
+  const map = { javascript: 'js', js: 'js', typescript: 'ts', python: 'py', py: 'py', html: 'html', css: 'css', svg: 'svg', json: 'json', kotlin: 'kt', sql: 'sql', bash: 'sh', shell: 'sh', markdown: 'md', xml: 'xml', yaml: 'yml', csv: 'csv' };
+  return map[lang.toLowerCase()] || 'txt';
+}
+function telecharger(contenu, nom, type = 'text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenu], { type }));
+  a.download = nom;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------------- Aperçu HTML / SVG ---------------- */
+let apercuCourant = '';
+function ouvrirApercu(source, lang) {
+  const estSvg = lang.toLowerCase() === 'svg' || /^\s*<svg/i.test(source);
+  apercuCourant = estSvg
+    ? `<!DOCTYPE html><html><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#f5f5f5">${source}</body></html>`
+    : source;
+  $('#previewFrame').srcdoc = apercuCourant;
+  $('#previewModal').classList.add('open');
+}
+$('#previewClose').onclick = () => { $('#previewModal').classList.remove('open'); $('#previewFrame').srcdoc = ''; };
+$('#previewDownload').onclick = () => telecharger(apercuCourant, 'mariam-page.html', 'text/html');
+$('#previewNewTab').onclick = () => window.open(URL.createObjectURL(new Blob([apercuCourant], { type: 'text/html' })), '_blank');
+
+/* ---------------- Pièces jointes ---------------- */
+const TAILLE_MAX_PDF = 3 * 1024 * 1024;
+const TAILLE_MAX_TEXTE = 300 * 1024;
+
+async function compresserImage(file) {
+  const bmp = await createImageBitmap(file);
+  const max = 1568;
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s);
+  c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const data = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data }, nom: file.name || 'image' };
+}
+function lireEn(file, mode) {
+  return new Promise((ok, ko) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = ko;
+    mode === 'url' ? r.readAsDataURL(file) : r.readAsText(file);
+  });
+}
+async function ajouterFichiers(liste) {
+  for (const f of liste) {
+    try {
+      if (f.type.startsWith('image/')) {
+        etat.pieces.push(await compresserImage(f));
+      } else if (f.type === 'application/pdf') {
+        if (f.size > TAILLE_MAX_PDF) { alert(`« ${f.name} » dépasse 3 Mo.`); continue; }
+        const data = (await lireEn(f, 'url')).split(',')[1];
+        etat.pieces.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data }, nom: f.name });
+      } else {
+        if (f.size > TAILLE_MAX_TEXTE) { alert(`« ${f.name} » dépasse 300 Ko.`); continue; }
+        const texte = await lireEn(f, 'texte');
+        etat.pieces.push({ type: 'text', text: `Fichier joint « ${f.name} » :\n\`\`\`\n${texte}\n\`\`\``, fichier: f.name, nom: f.name });
+      }
+    } catch (e) {
+      alert(`Impossible de lire « ${f.name} ».`);
+    }
+  }
+  afficherPieces();
+}
+function afficherPieces() {
+  const box = $('#pending');
+  box.innerHTML = '';
+  etat.pieces.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'pend';
+    el.innerHTML = (p.type === 'image' ? `<img src="data:${p.source.media_type};base64,${p.source.data}" alt="">` : (p.type === 'document' ? '📄' : '📎')) +
+      `<span>${echap(p.nom.slice(0, 24))}</span><button title="Retirer">✕</button>`;
+    el.querySelector('button').onclick = () => { etat.pieces.splice(i, 1); afficherPieces(); };
+    box.appendChild(el);
+  });
+  majBoutonEnvoi();
+}
+
+/* ---------------- Envoi et streaming ---------------- */
+function messagesPourApi(conv) {
+  return conv.messages
+    .filter(m => m.role === 'user' || (m.role === 'assistant' && m.content))
+    .map(m => ({
+      role: m.role,
+      content: Array.isArray(m.content)
+        ? m.content.map(({ type, text, source }) => (type === 'text' ? { type, text } : { type, source }))
+        : m.content,
+    }));
+}
+
+async function envoyer(texteForce) {
+  if (etat.enCours) return;
+  const texte = (texteForce ?? $('#input').value).trim();
+  if (!texte && !etat.pieces.length) return;
+
+  const conv = conversationActive();
+  $('#welcome').style.display = 'none';
+
+  const blocs = etat.pieces.map(p => p.type === 'text' ? { type: 'text', text: p.text, fichier: p.fichier } : { type: p.type, source: p.source });
+  if (texte) blocs.push({ type: 'text', text: texte });
+  const msgUtilisateur = { role: 'user', content: blocs.length === 1 && blocs[0].type === 'text' && !blocs[0].fichier ? texte : blocs };
+  conv.messages.push(msgUtilisateur);
+  if (conv.messages.length === 1) {
+    conv.titre = (texte || etat.pieces[0]?.nom || 'Conversation').slice(0, 60);
+    $('#convTitle').textContent = conv.titre;
+  }
+  afficherMessageUtilisateur(msgUtilisateur);
+
+  $('#input').value = '';
+  autoTaille();
+  etat.pieces = [];
+  afficherPieces();
+  afficherListe();
+  versLeBas(true);
+
+  await demanderReponse(conv);
+}
+
+async function demanderReponse(conv) {
+  const reponse = { role: 'assistant', content: '', ui: { sources: [], outils: [], infos: [], images: [], modele: '' } };
+  const el = creerBulleAssistant();
+  const mdEl = el.querySelector('.md');
+  const toolsEl = el.querySelector('.tools');
+  versLeBas(true);
+
+  const ctrl = new AbortController();
+  etat.enCours = ctrl;
+  majBoutonEnvoi();
+
+  let rendu = false;
+  let termine = false;
+  const planifierRendu = () => {
+    if (rendu) return;
+    rendu = true;
+    requestAnimationFrame(() => {
+      rendu = false;
+      if (termine) return;   // le rendu final (avec boutons de code) a déjà eu lieu
+      mdEl.innerHTML = rendreMarkdown(reponse.content) || '<span class="typing"><i></i><i></i><i></i></span>';
+      versLeBas();
+    });
+  };
+  let outilActif = null;
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-mariam-code': etat.code || '' },
+      body: JSON.stringify({
+        messages: messagesPourApi(conv),
+        mode: etat.mode,
+        outils: { web: etat.reglages.web, code: etat.reglages.code },
+      }),
+      signal: ctrl.signal,
+    });
+
+    if (!res.ok) {
+      let msg = `Erreur ${res.status}`;
+      let data = {};
+      try { data = await res.json(); msg = data.erreur || msg; } catch {}
+      if (data.code_requis) setTimeout(ouvrirReglages, 300);
+      if (res.status === 413) msg = 'Pièces jointes trop volumineuses (4,5 Mo maximum par message).';
+      throw new Error(msg);
+    }
+
+    const lecteur = res.body.getReader();
+    const dec = new TextDecoder();
+    let tampon = '';
+    while (true) {
+      const { done, value } = await lecteur.read();
+      if (done) break;
+      tampon += dec.decode(value, { stream: true });
+      let i;
+      while ((i = tampon.indexOf('\n\n')) >= 0) {
+        const ligne = tampon.slice(0, i).trim();
+        tampon = tampon.slice(i + 2);
+        if (!ligne.startsWith('data:')) continue;
+        let ev;
+        try { ev = JSON.parse(ligne.slice(5)); } catch { continue; }
+
+        switch (ev.type) {
+          case 'meta':
+            reponse.ui.modele = ev.modele;
+            $('#modelBadge').textContent = ev.modele + (ev.repli ? ' (repli)' : '');
+            break;
+          case 'text':
+            if (outilActif) { finirOutil(); }
+            reponse.content += ev.text;
+            planifierRendu();
+            break;
+          case 'outil':
+            if (outilActif) finirOutil();
+            outilActif = { nom: ev.nom, el: null, donnees: { nom: ev.nom } };
+            outilActif.el = creerOutil(outilActif.donnees, true);
+            toolsEl.appendChild(outilActif.el);
+            versLeBas();
+            break;
+          case 'outil_entree':
+            if (outilActif) {
+              Object.assign(outilActif.donnees, { requete: ev.requete, commande: ev.commande, fichier: ev.fichier, code: ev.code });
+              const neuf = creerOutil(outilActif.donnees, true);
+              outilActif.el.replaceWith(neuf);
+              outilActif.el = neuf;
+            }
+            break;
+          case 'resultat_code':
+            if (outilActif) {
+              Object.assign(outilActif.donnees, { stdout: ev.stdout, stderr: ev.stderr });
+              finirOutil();
+            }
+            break;
+          case 'sources':
+            reponse.ui.sources.push(...ev.sources);
+            if (outilActif) finirOutil();
+            break;
+          case 'info':
+            reponse.ui.infos.push(ev.message);
+            break;
+          case 'image':
+            reponse.ui.images.push({ mime: ev.mime, data: ev.data });
+            el.querySelector('.extra').appendChild(creerImageGeneree({ mime: ev.mime, data: ev.data }));
+            versLeBas();
+            break;
+          case 'erreur':
+            reponse.ui.erreur = ev.message;
+            break;
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') reponse.ui.infos.push('Réponse interrompue.');
+    else reponse.ui.erreur = e.message === 'Failed to fetch' ? 'Connexion impossible. Vérifiez votre réseau.' : e.message;
+  }
+
+  function finirOutil() {
+    if (!outilActif) return;
+    reponse.ui.outils.push(outilActif.donnees);
+    const fini = creerOutil(outilActif.donnees, false);
+    outilActif.el.replaceWith(fini);
+    outilActif = null;
+  }
+  finirOutil();
+
+  termine = true;
+  etat.enCours = null;
+  majBoutonEnvoi();
+  conv.messages.push(reponse);
+  remplirAssistant(el, reponse, true);
+  document.querySelectorAll('#thread .msg.assistant').forEach(m => { if (m !== el) m.querySelectorAll('.actions button').forEach(btn => { if (btn.textContent.includes('Régénérer')) btn.remove(); }); });
+  sauvegarder();
+  versLeBas();
+  if (etat.reglages.voix && reponse.content) lireAVoixHaute(reponse.content);
+}
+
+function regenerer() {
+  const conv = etat.courante;
+  if (!conv || etat.enCours) return;
+  if (conv.messages[conv.messages.length - 1]?.role === 'assistant') conv.messages.pop();
+  const bulles = document.querySelectorAll('#thread .msg.assistant');
+  bulles[bulles.length - 1]?.remove();
+  demanderReponse(conv);
+}
+
+/* ---------------- Voix ---------------- */
+function lireAVoixHaute(texte) {
+  if (!('speechSynthesis' in window)) return alert('La synthèse vocale n\'est pas disponible sur ce navigateur.');
+  speechSynthesis.cancel();
+  const propre = texte.replace(/```[\s\S]*?```/g, ' (bloc de code) ').replace(/[#*_>`|]/g, '').replace(/\[(.*?)\]\(.*?\)/g, '$1');
+  const u = new SpeechSynthesisUtterance(propre.slice(0, 4000));
+  u.lang = 'fr-FR';
+  const voix = speechSynthesis.getVoices().find(v => v.lang.startsWith('fr'));
+  if (voix) u.voice = voix;
+  speechSynthesis.speak(u);
+}
+const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+let reco = null;
+$('#micBtn').onclick = () => {
+  if (!Reco) return alert('La dictée vocale n\'est pas disponible sur ce navigateur (essayez Chrome).');
+  if (reco) { reco.stop(); return; }
+  reco = new Reco();
+  reco.lang = 'fr-FR';
+  reco.interimResults = true;
+  reco.continuous = false;
+  const base = $('#input').value ? $('#input').value + ' ' : '';
+  reco.onresult = e => {
+    $('#input').value = base + Array.from(e.results).map(r => r[0].transcript).join('');
+    autoTaille(); majBoutonEnvoi();
+  };
+  reco.onend = () => { reco = null; $('#micBtn').classList.remove('rec'); };
+  reco.onerror = () => { reco = null; $('#micBtn').classList.remove('rec'); };
+  reco.start();
+  $('#micBtn').classList.add('rec');
+};
+
+/* ---------------- Saisie ---------------- */
+function autoTaille() {
+  const t = $('#input');
+  t.style.height = 'auto';
+  t.style.height = Math.min(t.scrollHeight, 220) + 'px';
+}
+function majBoutonEnvoi() {
+  const b = $('#sendBtn');
+  if (etat.enCours) { b.disabled = false; b.textContent = '■'; b.title = 'Arrêter'; }
+  else { b.textContent = '➤'; b.title = 'Envoyer'; b.disabled = !$('#input').value.trim() && !etat.pieces.length; }
+}
+$('#input').addEventListener('input', () => { autoTaille(); majBoutonEnvoi(); });
+$('#input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth > 640) { e.preventDefault(); envoyer(); }
+});
+$('#input').addEventListener('paste', e => {
+  const imgs = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
+  if (imgs.length) { e.preventDefault(); ajouterFichiers(imgs); }
+});
+$('#sendBtn').onclick = () => etat.enCours ? etat.enCours.abort() : envoyer();
+$('#attachBtn').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = e => { ajouterFichiers(Array.from(e.target.files)); e.target.value = ''; };
+const zone = $('#composer');
+['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.remove('drag'); }));
+zone.addEventListener('drop', e => ajouterFichiers(Array.from(e.dataTransfer.files)));
+document.querySelectorAll('.card').forEach(c => c.onclick = () => envoyer(c.dataset.prompt));
+
+/* ---------------- Mode du modèle ---------------- */
+function majMode() {
+  document.querySelectorAll('#modeSel button').forEach(b => b.classList.toggle('on', b.dataset.mode === etat.mode));
+}
+document.querySelectorAll('#modeSel button').forEach(b => b.onclick = () => { etat.mode = b.dataset.mode; LS.set('mariam_mode', etat.mode); majMode(); });
+
+/* ---------------- Réglages ---------------- */
+function ouvrirReglages() {
+  $('#accessCode').value = etat.code;
+  $('#optWeb').checked = etat.reglages.web;
+  $('#optCode').checked = etat.reglages.code;
+  $('#optVoice').checked = etat.reglages.voix;
+  $('#settingsModal').classList.add('open');
+  setTimeout(() => $('#accessCode').focus(), 50);
+}
+$('#openSettings').onclick = () => { ouvrirReglages(); fermerMenu(); };
+$('#saveSettings').onclick = () => {
+  etat.code = $('#accessCode').value.trim();
+  etat.reglages = { web: $('#optWeb').checked, code: $('#optCode').checked, voix: $('#optVoice').checked };
+  LS.set('mariam_code', etat.code);
+  LS.set('mariam_reglages', etat.reglages);
+  $('#settingsModal').classList.remove('open');
+};
+$('#clearAll').onclick = () => {
+  if (!confirm('Effacer toutes les conversations de cet appareil ?')) return;
+  etat.conversations = [];
+  sauvegarder();
+  nouvelleConversation();
+  $('#settingsModal').classList.remove('open');
+};
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); });
+
+/* ---------------- Export ---------------- */
+$('#exportChat').onclick = () => {
+  const c = etat.courante;
+  if (!c) return alert('Aucune conversation ouverte.');
+  const md = `# ${c.titre}\n\n` + c.messages.map(m => `## ${m.role === 'user' ? 'Vous' : 'Mariam IA'}\n\n${texteDe(m)}`).join('\n\n');
+  telecharger(md, 'mariam-conversation.md', 'text/markdown');
+};
+
+/* ---------------- Menu mobile ---------------- */
+function fermerMenu() { $('#sidebar').classList.remove('open'); $('#overlay').classList.remove('open'); }
+$('#menuBtn').onclick = () => { $('#sidebar').classList.add('open'); $('#overlay').classList.add('open'); };
+$('#overlay').onclick = fermerMenu;
+$('#newChat').onclick = nouvelleConversation;
+
+/* ---------------- PWA ---------------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+let invite = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; $('#installBtn').hidden = false; });
+$('#installBtn').onclick = async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; $('#installBtn').hidden = true; };
+
+/* ---------------- Démarrage ---------------- */
+majMode();
+afficherListe();
+majBoutonEnvoi();
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
+</script>
+</body>
+</html>
